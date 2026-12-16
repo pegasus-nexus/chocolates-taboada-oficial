@@ -103,6 +103,14 @@
 
     if (closeBtn) closeBtn.addEventListener('click', closePopup);
 
+    // Marcar como visto también al navegar desde el pop-up
+    const popupLink = document.getElementById('promo-popup-link');
+    if (popupLink) {
+      popupLink.addEventListener('click', () => {
+        sessionStorage.setItem('taboada_momentos_popup_seen_v1', 'true');
+      });
+    }
+
     // Cerrar al hacer click en el fondo sombreado
     overlay.addEventListener('click', (e) => {
       if (e.target === overlay) {
