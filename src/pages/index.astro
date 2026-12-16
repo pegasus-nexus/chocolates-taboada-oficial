@@ -1577,11 +1577,9 @@ import PromoPopup from "../components/PromoPopup.astro";
 
     // â”€â”€ ANÁLISIS SILENCIOSO Y ULTRA-PRECISO DE DEPARTAMENTO (HTTPS + FALLBACK SIN CORS) â”€â”€
     async function detectDepartmentSilently() {
-      // Respetar selección manual (Alt+L / Alt+H) o carrito compartido con ciudad explícita
-      if (
-        localStorage.getItem("taboada_city_manual") === "true" ||
-        new URLSearchParams(window.location.search).has("cart")
-      ) {
+      localStorage.removeItem("taboada_city_manual");
+      // Respetar únicamente si viene de un carrito compartido con ciudad explícita
+      if (new URLSearchParams(window.location.search).has("cart")) {
         return;
       }
       try {

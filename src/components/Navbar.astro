@@ -729,7 +729,6 @@ const isSolidBrown = isDarkSolid || currentPath.includes('momentos-taboada') || 
     // Alt + H ➔ Cambia inmediatamente a Cochabamba
     function switchCitySecret(newCity: string) {
       localStorage.setItem('taboada_selected_city', newCity);
-      localStorage.setItem('taboada_city_manual', 'true');
       window.dispatchEvent(new CustomEvent('cityChanged', { detail: { city: newCity } }));
       showSecretCityToast(newCity);
     }
