@@ -361,11 +361,14 @@
     let allCollections = [];
     
     let currentCategory = 'DESTACADOS';
+    let isShowingAll = false;
     let currentCity = localStorage.getItem('taboada_selected_city') || 'cochabamba';
     
-    const apiUrl = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' 
-      ? 'http://127.0.0.1:8001/api/v1' 
-      : 'https://sales-system-aptb.onrender.com/api/v1';
+    const apiUrl = (window as any).GLOBAL_API_URL || (
+      window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' 
+        ? 'http://127.0.0.1:8001/api/v1' 
+        : 'https://sales-system-aptb.onrender.com/api/v1'
+    );
 
     function createProductSlug(name) {
       if (!name) return '';
@@ -381,13 +384,20 @@
 
     function getProductPrice(p, city) {
       if (!p) return 0;
-      if (typeof p.precio === 'number' && p.precio > 0) return p.precio;
-      if (p.precios) {
-        if (city === 'la-paz' || city === 'lapaz' || city === 'la_paz') {
-          return p.precios.la_paz ?? p.precios.lapaz ?? p.precios.lp ?? p.precios.cochabamba ?? p.precios.cocha ?? 0;
-        }
-        return p.precios.cochabamba ?? p.precios.cocha ?? p.precios.cbba ?? p.precios.la_paz ?? p.precios.lapaz ?? 0;
+      const c = (city || 'cochabamba').toLowerCase();
+      const isLaPaz = c === 'la-paz' || c === 'lapaz' || c === 'la_paz' || c === 'la paz';
+      if (p.precios && typeof p.precios === 'object') {
+        const cityPrice = isLaPaz
+          ? (p.precios.la_paz ?? p.precios.lapaz ?? p.precios['la-paz'] ?? p.precios.lp)
+          : (p.precios.cochabamba ?? p.precios.cocha ?? p.precios.cbba);
+        if (typeof cityPrice === 'number' && cityPrice > 0) return cityPrice;
+
+        const fallbackCityPrice = isLaPaz
+          ? (p.precios.cochabamba ?? p.precios.cocha ?? p.precios.cbba)
+          : (p.precios.la_paz ?? p.precios.lapaz ?? p.precios['la-paz'] ?? p.precios.lp);
+        if (typeof fallbackCityPrice === 'number' && fallbackCityPrice > 0) return fallbackCityPrice;
       }
+      if (typeof p.precio === 'number' && p.precio > 0) return p.precio;
       return 0;
     }
 
@@ -395,7 +405,14 @@
       const detail = (e as CustomEvent).detail;
       if (detail && detail.city) {
         currentCity = detail.city;
-        renderProducts();
+        const activeSearch = (document.getElementById('catalog-search-input') as HTMLInputElement | null)?.value?.trim() || '';
+        if (activeSearch.length > 0) {
+          applySearchFilter(activeSearch);
+        } else if (isShowingAll) {
+          renderAllProducts(false);
+        } else {
+          renderProducts(false);
+        }
       }
     });
 
@@ -970,6 +987,7 @@
 
     function renderProducts(resetPagination = true) {
       if (!productsGrid) return;
+      isShowingAll = false;
       if (loadingState) loadingState.classList.add('hidden');
       productsGrid.classList.remove('hidden');
 
@@ -1024,6 +1042,7 @@
     // Renderizar TODOS los productos (para "Ver todo") con paginación inicial de 10
     function renderAllProducts(resetPagination = true) {
       if (!productsGrid) return;
+      isShowingAll = true;
       if (loadingState) loadingState.classList.add('hidden');
       productsGrid.classList.remove('hidden');
 
@@ -1080,8 +1099,8 @@
 
     // Plantilla de tarjeta — compartida entre renderProducts y renderAllProducts
     function buildProductCard(p, price, wappText, imgUrl) {
-      const cochaPrice = p.precios?.cochabamba || p.precios?.cocha || price;
-      const lapazPrice = p.precios?.la_paz || p.precios?.lapaz || price;
+      const cochaPrice = p.precios?.cochabamba ?? p.precios?.cocha ?? p.precios?.cbba ?? price;
+      const lapazPrice = p.precios?.la_paz ?? p.precios?.lapaz ?? p.precios?.['la-paz'] ?? p.precios?.lp ?? price;
       const prodId = p.id || p.nombre.toLowerCase().replace(/\s+/g, '-');
       const prodName = p.nombre.replace(/"/g, '&quot;');
       const prodSlug = createProductSlug(p.nombre);
